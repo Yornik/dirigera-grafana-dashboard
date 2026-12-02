@@ -1,10 +1,12 @@
-# DIRIGERA Air Quality — Grafana dashboards
+# Home Climate — Grafana dashboards
 
-Grafana dashboards for [`dirigera-exporter`](https://github.com/Yornik/dirigera-exporter),
+Grafana dashboards for [`dirigera-exporter`](https://github.com/Yornik/dirigera-exporter)
+and [`smartlife-exporter`](https://github.com/Yornik/smartlife-exporter),
 scraped by Prometheus:
 
-- `dashboard.json`, **DIRIGERA Air Quality**: air quality from IKEA DIRIGERA
-  environment sensors (VINDSTYRKA / ALPSTUGA) and STARKVIND air purifiers.
+- `dashboard.json`, **Home Climate**: air quality from IKEA DIRIGERA
+  environment sensors (VINDSTYRKA / ALPSTUGA), STARKVIND air purifiers, and
+  the Olimpia Splendid air conditioners from `smartlife-exporter`.
 - `lights-dashboard.json`, **DIRIGERA Lights and Motion**: lights, motion
   sensors and batteries. See [Lights and motion](#lights-and-motion).
 
@@ -34,7 +36,15 @@ scraped by Prometheus:
 - **Air purifier (STARKVIND):** fan mode and speed, the filter state, the fan
   speed over time, and the particles the purifier itself senses, aligned so a
   particle peak sits above the fan boost it causes.
-- A `room` template variable to show one room or all.
+- **Air conditioners (Olimpia Splendid, Tuya):** a mode tile, a power tile
+  and a temperature tile per unit (sensed and setpoint), a poll-health tile,
+  a temperature history with the setpoints and a 16-22 °C comfort band, and
+  the raw Tuya datapoints. An offline unit joins the **Needs attention**
+  strip with its offline time in minutes. A dedicated airco dashboard also
+  lives in the `smartlife-exporter` repository.
+- A `room` template variable to show one room or all. It filters the air
+  quality rooms and the air conditioner units together: name the units
+  after their rooms.
 - A link to the other DIRIGERA dashboard.
 
 ### Room colors
