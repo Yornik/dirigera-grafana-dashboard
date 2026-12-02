@@ -81,6 +81,7 @@ for t in T:
         st["n"] += 0.02 * (random.gauss(0, 1) - 0.6 * st["n"])                     # slow, smooth wander
         weather = 0.25 * math.sin(2 * math.pi * (t - T[0]) / (3.3 * 86400) + ph)   # warmer and cooler days
         temp = base + swing * amp * shape + weather + 0.25 * st["n"]
+        st["temp"] = temp
         add("ikea_air_temperature_celsius", L, t, round(temp, 2))
         st["hn"] += 0.03 * (random.gauss(0, 1) - 0.5 * st["hn"])
         hum = rh - 3.2 * amp * shape - 3.0 * weather + 1.6 * st["hn"]
@@ -112,6 +113,35 @@ for t in T:
     for mode in ("off", "on", "low", "medium", "high", "auto"):
         add("ikea_air_purifier_fan_mode", {**P, "mode": mode}, t, 1 if mode == "auto" else 0)
     add("ikea_dirigera_device_reachable", P, t, 1)
+    # The air conditioners (smartlife-exporter), in heat season. The
+    # units run when the lights run. The Bedroom unit drops off the LAN
+    # 70 minutes before the end, so the attention strip and the poll
+    # tile show a down unit.
+    for unit, ip in (("Living room", "192.168.1.106"), ("Bedroom", "192.168.1.131")):
+        U = {"unit": unit}
+        on = (17.5 < h < 23.2) if unit == "Living room" else (h > 22.3 or h < 7.0)
+        down = unit == "Bedroom" and END - 70 * 60 <= t
+        add("smartlife_ac_info", {**U, "ip": ip, "version": "3.4"}, t, 1)
+        add("smartlife_ac_scrape_success", U, t, 0 if down else 1)
+        add("smartlife_ac_scrape_duration_seconds", U, t, 0.0 if down else 0.31)
+        if not down:
+            add("smartlife_ac_last_success_timestamp_seconds", U, t, t)
+        if down:
+            continue
+        add("smartlife_ac_power", U, t, int(on))
+        for m in ("auto", "cool", "heat", "fan", "dry"):
+            add("smartlife_ac_mode", {**U, "mode": m}, t, 1 if (m == "heat" and on) else 0)
+        for sp in ("auto", "low", "medium", "high"):
+            add("smartlife_ac_fan_speed", {**U, "speed": sp}, t, 1 if sp == "auto" else 0)
+        setpoint = 21.0 if unit == "Living room" else 19.0
+        add("smartlife_ac_setpoint_celsius", U, t, setpoint)
+        sensed = state[unit]["temp"] + (0.9 if on else 0.4)
+        add("smartlife_ac_current_temp_celsius", U, t, round(sensed, 2))
+        add("smartlife_ac_dp", {**U, "dp": "1"}, t, int(on))
+        add("smartlife_ac_dp", {**U, "dp": "2"}, t, 2)
+        add("smartlife_ac_dp", {**U, "dp": "3"}, t, setpoint)
+        add("smartlife_ac_dp", {**U, "dp": "4"}, t, 0)
+        add("smartlife_ac_dp", {**U, "dp": "20"}, t, round(sensed * 10))
     for room, name in lights:
         L = {"sensor": name, "room": room}
         reach = not (room == "Bathroom" and END - 15*3600 < t < END - 12*3600)
